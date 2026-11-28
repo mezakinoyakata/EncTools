@@ -6,7 +6,7 @@ if ([string]::IsNullOrEmpty($SERVER_PATH)) { $SERVER_PATH = "\\8100t\D" }
 $SOURCE_FOLDER     = "$SERVER_PATH\24fps\"
 $MOVE_FOLDER       = "$SERVER_PATH\after\"
 $OUTPUT_FOLDER     = "\\8100t\D\autoenc\"
-$FFMPEG_PATH       = "C:\ap\ffmpeg-2025-11-17-git-e94439e49b-full_build\bin\ffmpeg.exe"
+$FFMPEG_PATH       = "C:\ap\ffmpeg-2026-11-26-git-17de9f8597-full_build\bin\ffmpeg.exe"
 $VIDEO_FILTER      = "fieldmatch=order=tff:combmatch=full,yadif=deint=interlaced,decimate"
 $VIDEO_CODEC_ARGS  = @("-c:v","libsvtav1","-preset","6","-crf","30","-pix_fmt","yuv420p10le")
 $OUTPUT_EXT        = ".mp4"
@@ -42,21 +42,24 @@ function Move-FileSafe([string]$src, [string]$dst) {
 }
 
 function Invoke-FFmpeg([string]$inPath, [string]$outPath) {
-    $ffArgs = @("-hide_banner","-nostdin","-nostats","-y",
+    # 画面には進捗とエラーだけ、詳細ログは FFREPORT で $FFMPEG_LOG へ
+    $ffArgs = @("-hide_banner","-nostdin","-loglevel","error","-stats","-y",
               "-i","`"$inPath`"",
               "-map","0:v:0","-map","0:a",
               "-vf",$VIDEO_FILTER) + $VIDEO_CODEC_ARGS + @(
               "-c:a","copy",
               "-movflags","+faststart",
               "`"$outPath`"")
+    $env:FFREPORT = "file=" + (($FFMPEG_LOG -replace '\\','/') -replace ':','\:') + ":level=32"
     try {
-        $p = Start-Process -FilePath $FFMPEG_PATH -ArgumentList $ffArgs -NoNewWindow -Wait -PassThru `
-                           -RedirectStandardError $FFMPEG_LOG
+        $p = Start-Process -FilePath $FFMPEG_PATH -ArgumentList $ffArgs -NoNewWindow -Wait -PassThru
         if ($null -eq $p) { return -1 }
         return $p.ExitCode
     } catch {
         Write-Log "ERROR: ffmpeg failed to start: $($_.Exception.Message)"
         return -1
+    } finally {
+        Remove-Item Env:FFREPORT -ErrorAction SilentlyContinue
     }
 }
 
