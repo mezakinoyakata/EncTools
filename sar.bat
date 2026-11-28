@@ -1,0 +1,1 @@
+for %%a in (%*) do "%~dp0mp4box.exe" -add %%a:par=1:1 -new "%%~dpna_out.mp4"
