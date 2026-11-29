@@ -27,6 +27,8 @@ GitHub: https://github.com/mezakinoyakata/EncTools
 - 入力は x264 でインターレースを残した中間 mp4。逆テレシネで 24fps にして圧縮率を上げる。目標は元の半分くらい、元より大きいのは論外、画質は落とさない、音ずれは絶対に起こさない
 - 逆テレシネ: `fieldmatch=order=tff:combmatch=full,yadif=deint=interlaced,decimate`、音声は `-c:a copy`
 - 映像: `libsvtav1 -preset 6 -crf 30 -pix_fmt yuv420p10le`（全編で元の 57%、VMAF 約 96.2）
+  - **crf 30 に根拠はない**（2026-11-29 判明）。最初の 1 本で「アニメでよく使われる目安」と思い込みで選び、サイズが半分に近かったので残っただけ。NVENC・x265 の比較もこの値に画質を揃えただけなので、「SVT-AV1 が有利」「x265 は 24% 大きい」は VMAF 96 の 1 点でしか言えない
+  - CRF 28 の x265（527 kbps）でもユーザーには見分けがつかなかった。やり直すなら、各エンコーダーを CRF 数段階で振って VMAF とビットレートの関係を出し、見分けがつかない一番低い画質で決める
 - NVENC: `av1_nvenc -preset p7 -tune hq -rc vbr -cq 33 -multipass fullres`（画質を SVT crf30 に合わせた値）。RTX 4070（5950X）なら使える。RTX 2070 の機械では AV1 NVENC は使えない
 - x265 はユーザーが候補から外した
 - ffmpeg: `C:\ap\ffmpeg-2026-11-26-git-17de9f8597-full_build\bin\ffmpeg.exe`（SVT-AV1 v4.3.1）。旧版 2025-11-17 も残してある
